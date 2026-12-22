@@ -1,26 +1,325 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --deep-navy: #06142e;
+  --ocean: #0e3a66;
+  --aqua: #4fd1c5;
+  --foam: #e6f7ff;
+  --coral: #ff8a7a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-deep-navy: #06142e;
+  --color-ocean: #0e3a66;
+  --color-aqua: #4fd1c5;
+  --color-foam: #e6f7ff;
+  --color-coral: #ff8a7a;
+  --color-background: var(--deep-navy);
+  --color-foreground: var(--foam);
+  --font-sans: var(--font-nunito), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-fredoka), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100dvh;
+  background-color: var(--deep-navy);
+  color: var(--foam);
+  font-family: var(--font-nunito), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-fredoka), system-ui, sans-serif;
+}
+
+/* Solid frosted top bar so scrolling content stays cleanly behind */
+.header-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 20, 46, 0.92) 0%,
+    rgba(10, 34, 66, 0.88) 100%
+  );
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid rgba(230, 247, 255, 0.18);
+  box-shadow:
+    0 14px 32px -18px rgba(2, 8, 22, 0.95),
+    inset 0 1px 0 rgba(230, 247, 255, 0.22);
+}
+
+/* Frosted navy glass surface */
+.glass-card {
+  background: linear-gradient(
+    155deg,
+    rgba(230, 247, 255, 0.10) 0%,
+    rgba(14, 58, 102, 0.42) 55%,
+    rgba(6, 20, 46, 0.58) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(230, 247, 255, 0.18);
+  box-shadow:
+    0 20px 44px -22px rgba(3, 10, 24, 0.85),
+    inset 0 1px 0 rgba(230, 247, 255, 0.22);
+}
+
+/* Porthole metal & glass rim */
+.porthole-frame {
+  background:
+    linear-gradient(145deg, rgba(230, 247, 255, 0.24), rgba(14, 58, 102, 0.55) 45%, rgba(6, 20, 46, 0.92) 100%);
+  border: 1px solid rgba(230, 247, 255, 0.28);
+  box-shadow:
+    0 28px 60px -20px rgba(2, 8, 22, 0.92),
+    0 0 60px -16px rgba(79, 209, 197, 0.24),
+    inset 0 2px 4px rgba(230, 247, 255, 0.28),
+    inset 0 -8px 18px rgba(6, 20, 46, 0.72);
+}
+
+.porthole-glass {
+  background:
+    radial-gradient(circle at 30% 22%, rgba(230, 247, 255, 0.14), transparent 46%),
+    linear-gradient(180deg, #0b2d52 0%, #071d3a 62%, #06142e 100%);
+  box-shadow:
+    inset 0 12px 32px rgba(3, 10, 24, 0.72),
+    inset 0 -10px 26px rgba(79, 209, 197, 0.14),
+    inset 0 0 0 2px rgba(230, 247, 255, 0.18);
+}
+
+/* Glass jar surface */
+.jar-glass {
+  background:
+    linear-gradient(105deg, rgba(230, 247, 255, 0.14) 0%, rgba(230, 247, 255, 0.03) 34%, rgba(6, 20, 46, 0.36) 100%);
+  border: 1.5px solid rgba(230, 247, 255, 0.26);
+  box-shadow:
+    0 14px 30px -18px rgba(3, 10, 24, 0.85),
+    inset 2px 0 6px rgba(230, 247, 255, 0.16),
+    inset -3px 0 8px rgba(6, 20, 46, 0.45);
+}
+
+/* Wave horizontal loops */
+@keyframes wave-drift-slow {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes wave-drift-fast {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
+.animate-wave-slow {
+  animation: wave-drift-slow 15s linear infinite;
+}
+
+.animate-wave-fast {
+  animation: wave-drift-fast 9.5s linear infinite;
+}
+
+.animate-jar-wave {
+  animation: wave-drift-slow 8s linear infinite;
+}
+
+/* Ambient rising bubbles */
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.85);
+    opacity: 0;
+  }
+  16% { opacity: 0.65; }
+  50% {
+    transform: translateY(-45vh) translateX(10px) scale(1);
+    opacity: 0.42;
+  }
+  84% { opacity: 0.22; }
+  100% {
+    transform: translateY(-96vh) translateX(-8px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes porthole-bubble-rise {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.8);
+    opacity: 0;
+  }
+  18% { opacity: 0.78; }
+  62% {
+    transform: translateY(-108px) translateX(7px) scale(1);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(-195px) translateX(-5px) scale(1.08);
+    opacity: 0;
+  }
+}
+
+.animate-bubble {
+  animation: bubble-rise var(--bubble-duration, 18s) ease-in-out var(--bubble-delay, 0s) infinite;
+}
+
+.animate-porthole-bubble {
+  animation: porthole-bubble-rise var(--bubble-duration, 6s) ease-in-out var(--bubble-delay, 0s) infinite;
+}
+
+/* Two fish swimming across the porthole and turning around at edges */
+@keyframes fish-patrol-a {
+  0% { left: 8%; transform: translateY(0px) scaleX(1); }
+  22% { left: 42%; transform: translateY(-8px) scaleX(1); }
+  47% { left: 74%; transform: translateY(2px) scaleX(1); }
+  50% { left: 74%; transform: translateY(0px) scaleX(-1); }
+  74% { left: 40%; transform: translateY(-6px) scaleX(-1); }
+  97% { left: 8%; transform: translateY(4px) scaleX(-1); }
+  100% { left: 8%; transform: translateY(0px) scaleX(1); }
+}
+
+@keyframes fish-patrol-b {
+  0% { left: 72%; transform: translateY(0px) scaleX(-1); }
+  24% { left: 38%; transform: translateY(6px) scaleX(-1); }
+  47% { left: 10%; transform: translateY(-4px) scaleX(-1); }
+  50% { left: 10%; transform: translateY(-2px) scaleX(1); }
+  76% { left: 46%; transform: translateY(5px) scaleX(1); }
+  97% { left: 72%; transform: translateY(-2px) scaleX(1); }
+  100% { left: 72%; transform: translateY(0px) scaleX(-1); }
+}
+
+@keyframes fish-dart {
+  0% { translate: 0 0; scale: 1; }
+  18% { translate: 26px -14px; scale: 1.06; }
+  48% { translate: -18px -6px; scale: 0.98; }
+  76% { translate: 12px 4px; scale: 1.02; }
+  100% { translate: 0 0; scale: 1; }
+}
+
+@keyframes fish-tail {
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(10deg); }
+}
+
+@keyframes gentle-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-fish-patrol-a {
+  animation: fish-patrol-a 19s ease-in-out infinite;
+}
+
+.animate-fish-patrol-b {
+  animation: fish-patrol-b 15s ease-in-out infinite;
+}
+
+.animate-fish-dart {
+  animation: fish-dart 0.62s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.animate-fish-tail {
+  transform-origin: 14px 14px;
+  animation: fish-tail 0.72s ease-in-out infinite;
+}
+
+.animate-gentle-bob {
+  animation: gentle-bob 3.6s ease-in-out infinite;
+}
+
+/* Lighthouse rotating aqua beam */
+@keyframes lighthouse-beam {
+  0%, 100% {
+    opacity: 0.25;
+    transform: rotate(-10deg) scaleX(0.95);
+  }
+  50% {
+    opacity: 0.72;
+    transform: rotate(8deg) scaleX(1.06);
+  }
+}
+
+.animate-lighthouse-beam {
+  transform-origin: 0% 50%;
+  animation: lighthouse-beam 5.5s ease-in-out infinite;
+}
+
+/* Subtle creature idle animations inside glass jars */
+@keyframes creature-sway {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-3px) rotate(2deg); }
+}
+
+.animate-creature-sway {
+  animation: creature-sway 4.2s ease-in-out infinite;
+}
+
+/* Bubble pop on delete confirmation */
+@keyframes bubble-pop-ring {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.95;
+  }
+  70% {
+    transform: scale(1.35);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+@keyframes bubble-pop-drop {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx, 0px), var(--dy, -24px)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.animate-pop-ring {
+  animation: bubble-pop-ring 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+
+.animate-pop-drop {
+  animation: bubble-pop-drop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+
+@keyframes row-pop-out {
+  0% { transform: scale(1); opacity: 1; }
+  40% { transform: scale(1.02); opacity: 0.9; }
+  100% { transform: scale(0.92); opacity: 0; }
+}
+
+.animate-row-pop-out {
+  animation: row-pop-out 0.44s ease-out forwards;
+}
+
+/* Date picker icon styled for foam/aqua contrast */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.9) sepia(0.3) saturate(2.8) hue-rotate(140deg);
+  opacity: 0.9;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-wave-slow,
+  .animate-wave-fast,
+  .animate-jar-wave,
+  .animate-bubble,
+  .animate-porthole-bubble,
+  .animate-fish-patrol-a,
+  .animate-fish-patrol-b,
+  .animate-fish-dart,
+  .animate-fish-tail,
+  .animate-gentle-bob,
+  .animate-lighthouse-beam,
+  .animate-creature-sway,
+  .animate-pop-ring,
+  .animate-pop-drop,
+  .animate-row-pop-out {
+    animation: none !important;
+  }
 }
