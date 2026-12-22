@@ -5,8 +5,8 @@ export default function HistoryPage() {
   return (
     <Suspense
       fallback={
-        <div className="arcade-panel p-8 text-center text-lg text-[#2de2e6]">
-          LOADING QUEST LOG...
+        <div className="surface-card rounded-[28px] px-6 py-12 text-center text-[#0a1f5c]">
+          Loading transaction history…
         </div>
       }
     >

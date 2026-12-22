@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { useMemo, useState } from "react";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
-import { CoinBurst } from "@/components/ArcadeEffects";
 import { useFinvise } from "@/components/FinviseProvider";
 import {
   formatCurrency,
@@ -31,14 +30,6 @@ interface DayGroup {
   dayTotal: number;
 }
 
-const HIT_SQUARES = [
-  { x: "-20px", y: "-16px" },
-  { x: "0px", y: "-24px" },
-  { x: "20px", y: "-14px" },
-  { x: "-18px", y: "17px" },
-  { x: "18px", y: "18px" },
-];
-
 export function HistoryView() {
   const searchParams = useSearchParams();
   const initialParam = searchParams.get("category");
@@ -51,7 +42,6 @@ export function HistoryView() {
   );
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [poppingId, setPoppingId] = useState<string | null>(null);
-
   const {
     transactions,
     lastUpdated,
@@ -68,26 +58,32 @@ export function HistoryView() {
         ? transactions
         : filter === "Uncategorized"
           ? transactions.filter(
-              (tx) => tx.type === "expense" && tx.category === null
+              (transaction) =>
+                transaction.type === "expense" &&
+                transaction.category === null
             )
           : transactions.filter(
-              (tx) => tx.type === "expense" && tx.category === filter
+              (transaction) =>
+                transaction.type === "expense" &&
+                transaction.category === filter
             );
 
-    const map = new Map<string, Transaction[]>();
-    for (const tx of filtered) {
-      const list = map.get(tx.date) ?? [];
-      list.push(tx);
-      map.set(tx.date, list);
+    const groups = new Map<string, Transaction[]>();
+    for (const transaction of filtered) {
+      const items = groups.get(transaction.date) ?? [];
+      items.push(transaction);
+      groups.set(transaction.date, items);
     }
 
-    return Array.from(map.entries())
-      .sort(([a], [b]) => b.localeCompare(a))
+    return Array.from(groups.entries())
+      .sort(([first], [second]) => second.localeCompare(first))
       .map(([date, items]) => ({
         date,
         items,
         dayTotal: items.reduce(
-          (sum, tx) => sum + (tx.type === "income" ? 0 : tx.amount),
+          (sum, transaction) =>
+            sum +
+            (transaction.type === "expense" ? transaction.amount : 0),
           0
         ),
       }));
@@ -97,47 +93,47 @@ export function HistoryView() {
     () => dayGroups.reduce((sum, group) => sum + group.items.length, 0),
     [dayGroups]
   );
-
   const visibleTotal = useMemo(
     () => dayGroups.reduce((sum, group) => sum + group.dayTotal, 0),
     [dayGroups]
   );
 
-  const handleConfirmDelete = (id: string) => {
+  function confirmDelete(id: string) {
     setConfirmingId(null);
     setPoppingId(id);
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const delay = prefersReduced ? 60 : 430;
-    window.setTimeout(() => {
-      deleteTransaction(id);
-      setPoppingId((current) => (current === id ? null : current));
-    }, delay);
-  };
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    window.setTimeout(
+      () => {
+        void deleteTransaction(id);
+        setPoppingId((current) => (current === id ? null : current));
+      },
+      prefersReduced ? 60 : 430
+    );
+  }
 
   return (
-    <div className="page-transition flex flex-col gap-5 sm:gap-6">
-      <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
+    <div className="page-transition flex flex-col gap-7 sm:gap-9">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Link
             href="/"
-            className="arcade-button mb-2 inline-flex items-center gap-2 text-xs text-[#2de2e6]"
+            className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-[#0047d6] transition hover:text-[#0a1f5c]"
           >
-            <span aria-hidden="true">←</span> BACK TO BASE
+            <span aria-hidden="true">←</span> Home
           </Link>
-          <p className="arcade-kicker">PLAYER RECORDS</p>
-          <h1 className="arcade-heading mt-2 text-base text-[#ffd319] sm:text-lg">
-            QUEST LOG
+          <p className="metric-label">Your activity</p>
+          <h1 className="section-heading mt-1 text-3xl sm:text-4xl">
+            Transaction history
           </h1>
-          <p className="mt-2 text-lg text-[#c5bddb]">
-            {visibleCount} {visibleCount === 1 ? "entry" : "entries"} · DAMAGE{" "}
+          <p className="mt-2 text-sm text-[#6d7280]">
+            {visibleCount} {visibleCount === 1 ? "transaction" : "transactions"}{" "}
+            <span className="px-1">·</span> Spent{" "}
             <AnimatedNumber
               value={visibleTotal}
               formatter={formatCurrency}
-              className="text-[#ff5964] tabular-nums"
+              className="font-semibold tabular-nums text-[#0a1f5c]"
             />
           </p>
         </div>
@@ -147,14 +143,14 @@ export function HistoryView() {
             type="button"
             onClick={() => void refreshTransactions()}
             disabled={isLoading}
-            className="arcade-button border border-[#2de2e6] bg-[#12313a] px-3 py-1.5 text-sm text-[#2de2e6] disabled:cursor-wait disabled:opacity-60"
+            className="black-pill px-5 py-2.5 text-sm font-semibold disabled:cursor-wait disabled:opacity-60"
           >
-            {isLoading ? "SYNCING..." : "REFRESH"}
+            {isLoading ? "Refreshing…" : "Refresh"}
           </button>
-          <span className="border border-[#625773] bg-[#17102b] px-3 py-1.5 text-sm text-[#c5bddb]">
+          <span className="text-sm text-[#6d7280]">
             {lastUpdated
-              ? `SYNCED ${formatLastUpdated(lastUpdated)}`
-              : "NOT SYNCED"}
+              ? `Updated ${formatLastUpdated(lastUpdated)}`
+              : "Not synced"}
           </span>
         </div>
       </div>
@@ -162,7 +158,7 @@ export function HistoryView() {
       {error && (
         <p
           role="alert"
-          className="border border-[#ff5964] bg-[#321323] px-3 py-2 text-lg text-[#ff8b91]"
+          className="rounded-2xl border border-[#0047d6]/20 bg-white px-5 py-3 text-sm text-[#0a1f5c] shadow-sm"
         >
           {error}
         </p>
@@ -173,256 +169,200 @@ export function HistoryView() {
         aria-label="Filter by category"
         className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {(["All", ...CATEGORIES, "Uncategorized"] as FilterOption[]).map((option) => {
-          const active = filter === option;
-          return (
+        {(["All", ...CATEGORIES, "Uncategorized"] as FilterOption[]).map(
+          (option) => (
             <button
               key={option}
               type="button"
               role="tab"
-              aria-selected={active}
+              aria-selected={filter === option}
               onClick={() => setFilter(option)}
-              className={`arcade-button shrink-0 border px-3 py-2 text-sm sm:px-4 ${
-                active
-                  ? "border-[#2de2e6] bg-[#12313a] text-[#2de2e6]"
-                  : "border-[#625773] bg-[#17102b] text-[#c5bddb]"
+              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                filter === option
+                  ? "border-[#0a1f5c] bg-[#0a1f5c] text-white"
+                  : "border-[#0a1f5c]/15 bg-white/70 text-[#0a1f5c] hover:border-[#0047d6]/40"
               }`}
             >
               {option === "All" || option === "Uncategorized"
                 ? option
                 : CATEGORY_LABEL[option]}
             </button>
-          );
-        })}
+          )
+        )}
       </div>
 
       {isLoading && dayGroups.length === 0 ? (
         <div
           role="status"
-          className="arcade-panel p-8 text-center text-lg text-[#2de2e6]"
+          className="surface-card rounded-[28px] px-6 py-12 text-center text-[#0a1f5c]"
         >
-          SYNCING TRANSACTIONS...
+          Loading transactions…
         </div>
       ) : dayGroups.length === 0 ? (
-        <section className="arcade-panel flex flex-col items-center gap-3 px-6 py-14 text-center">
-          <span className="font-pixel-heading text-3xl text-[#ff3cac]">×</span>
-          <h2 className="arcade-heading text-xs text-[#ffd319]">
-            NO QUESTS HERE
-          </h2>
-          <p className="max-w-xs text-lg text-[#c5bddb]">
+        <section className="surface-card rounded-[28px] px-6 py-14 text-center">
+          <h2 className="section-heading">No transactions found</h2>
+          <p className="mt-2 text-sm text-[#6d7280]">
             {filter === "All"
-              ? "No transactions were found in your account."
-              : `No entries in ${
+              ? "Your transactions will appear here."
+              : `No transactions in ${
                   filter === "Uncategorized"
                     ? filter
                     : CATEGORY_LABEL[filter]
                 } yet.`}
           </p>
-          <div className="mt-1 flex flex-wrap justify-center gap-2">
-            {filter !== "All" && (
-              <button
-                type="button"
-                onClick={() => setFilter("All")}
-                className="arcade-button border border-[#2de2e6] bg-[#12313a] px-4 py-2 text-sm text-[#2de2e6]"
-              >
-                SHOW ALL
-              </button>
-            )}
-          </div>
+          {filter !== "All" && (
+            <button
+              type="button"
+              onClick={() => setFilter("All")}
+              className="black-pill mt-5 px-5 py-2.5 text-sm font-semibold"
+            >
+              Show all
+            </button>
+          )}
         </section>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           {dayGroups.map((group) => (
             <section
               key={group.date}
               aria-label={`Transactions on ${formatFullDate(group.date)}`}
-              className="arcade-panel overflow-hidden"
+              className="surface-card overflow-hidden rounded-[26px]"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-[#625773] bg-[#17102b] px-4 py-3 sm:px-5">
-                <h2 className="text-lg text-[#ffd319]">
+              <div className="flex items-center justify-between gap-4 border-b border-[#0a1f5c]/10 px-4 py-4 sm:px-7">
+                <h2 className="font-semibold text-[#0a1f5c]">
                   {formatFullDate(group.date)}
                 </h2>
-                <span className="shrink-0 text-base text-[#ff5964] tabular-nums">
-                  DAMAGE {formatCurrency(group.dayTotal)}
-                </span>
+                <p className="shrink-0 text-sm text-[#6d7280]">
+                  Spent{" "}
+                  <span className="font-semibold tabular-nums text-[#0a1f5c]">
+                    {formatCurrency(group.dayTotal)}
+                  </span>
+                </p>
               </div>
 
-              <ul className="divide-y divide-[#4a3c5a]">
-                {group.items.map((tx) => {
-                  const isIncome = tx.type === "income";
-                  const isConfirming = confirmingId === tx.id;
-                  const isPopping = poppingId === tx.id;
+              <ul className="divide-y divide-[#0a1f5c]/10">
+                {group.items.map((transaction, index) => {
+                  const isIncome = transaction.type === "income";
+                  const isConfirming = confirmingId === transaction.id;
+                  const isPopping = poppingId === transaction.id;
                   const meta =
-                    isIncome || tx.category === null
+                    isIncome || transaction.category === null
                       ? null
-                      : CATEGORY_META[tx.category];
+                      : CATEGORY_META[transaction.category];
+                  const categoryLabel = isIncome
+                    ? "Money received"
+                    : transaction.category
+                      ? CATEGORY_LABEL[transaction.category]
+                      : "Uncategorized";
 
                   return (
                     <li
-                      key={tx.id}
-                      className={`relative px-3 py-3 transition sm:px-5 ${
-                        isPopping ? "animate-row-clear" : ""
+                      key={transaction.id}
+                      className={`history-row px-4 py-4 sm:px-7 ${
+                        isPopping ? "row-exit" : ""
                       }`}
+                      style={{
+                        animationDelay: `${Math.min(index, 10) * 35}ms`,
+                      }}
                     >
-                      {isPopping && (
-                        <div
-                          aria-hidden="true"
-                          className="pixel-hit-burst pointer-events-none absolute inset-0 z-20"
-                        >
-                          {HIT_SQUARES.map((square, index) => (
-                            <span
-                              key={index}
-                              className="pixel-hit-square"
-                              style={
-                                {
-                                  "--hit-x": square.x,
-                                  "--hit-y": square.y,
-                                } as React.CSSProperties
-                              }
-                            />
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex min-w-0 items-center gap-3">
                           <span
-                            className={`relative grid h-10 w-10 shrink-0 place-items-center border-2 font-pixel-heading text-[9px] ${
+                            aria-hidden="true"
+                            className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-xs font-bold ${
                               isIncome
-                                ? "border-[#68f48f] bg-[#123321] text-[#68f48f]"
-                                : "border-[#a99fbe] bg-[#17102b] text-[#a99fbe]"
+                                ? "bg-[#0047d6]/[0.08] text-[#0047d6]"
+                                : "bg-[#0a1f5c]/[0.06] text-[#0a1f5c]"
                             }`}
-                            style={
-                              meta
-                                ? {
-                                    borderColor: meta.color,
-                                    color: meta.color,
-                                  }
-                                : undefined
-                            }
                           >
-                            {isIncome ? (
-                              <>
-                                <span aria-label="Money received">¢</span>
-                                <CoinBurst />
-                              </>
-                            ) : (
-                              meta?.symbol ?? "??"
-                            )}
+                            {isIncome ? "+" : meta?.symbol ?? "·"}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-lg font-bold text-[#fff3ce]">
-                              {tx.name}
+                            <p className="truncate font-semibold text-[#1c1c1c]">
+                              {transaction.name}
                             </p>
-                            <p className="text-base text-[#a99fbe]">
-                              {isIncome
-                                ? "COINS RECEIVED"
-                                : tx.category
-                                  ? CATEGORY_LABEL[tx.category]
-                                  : "Uncategorized"}{" "}
-                              ·{" "}
-                              {tx.time ?? "—"}
+                            <p className="mt-0.5 text-sm text-[#6d7280]">
+                              {categoryLabel} <span className="px-1">·</span>{" "}
+                              {transaction.time ?? "—"}
                             </p>
                           </div>
                           <span
-                            className={`shrink-0 text-lg tabular-nums sm:hidden ${
-                              isIncome ? "text-[#68f48f]" : "text-[#ff5964]"
+                            className={`shrink-0 text-sm font-semibold tabular-nums sm:hidden ${
+                              isIncome ? "text-[#0047d6]" : "text-[#1c1c1c]"
                             }`}
                           >
                             {isIncome ? "+" : "-"}
-                            {formatCurrency(tx.amount)}
+                            {formatCurrency(transaction.amount)}
                           </span>
                         </div>
 
-                        <div className="ml-[52px] flex flex-wrap items-center justify-between gap-2 sm:ml-0 sm:justify-end">
+                        <div className="flex flex-wrap items-center justify-end gap-2 pl-[52px] sm:pl-0">
                           <span
-                            className={`hidden text-lg tabular-nums sm:block ${
-                              isIncome ? "text-[#68f48f]" : "text-[#ff5964]"
+                            className={`hidden text-sm font-semibold tabular-nums sm:block ${
+                              isIncome ? "text-[#0047d6]" : "text-[#1c1c1c]"
                             }`}
                           >
                             {isIncome ? "+" : "-"}
-                            {formatCurrency(tx.amount)}
+                            {formatCurrency(transaction.amount)}
                           </span>
 
                           {!isIncome && (
-                            <div className="relative min-w-[132px] flex-1 sm:flex-none">
-                              <label
-                                className="sr-only"
-                                htmlFor={`cat-${tx.id}`}
-                              >
-                                Change category for {tx.name}
-                              </label>
-                              <select
-                                id={`cat-${tx.id}`}
-                                value={tx.category ?? ""}
-                                onChange={(event) =>
-                                  void updateCategory(
-                                    tx.id,
-                                    CATEGORIES.find(
-                                      (category) =>
-                                        category === event.target.value
-                                    ) ?? null
-                                  )
-                                }
-                                style={{
-                                  borderColor: meta?.color ?? "#a99fbe",
-                                  color: meta?.color ?? "#a99fbe",
-                                }}
-                                className="w-full cursor-pointer appearance-none border-2 bg-[#17102b] py-1.5 pr-8 pl-2.5 text-base outline-none focus:ring-2 focus:ring-[#2de2e6]/50"
-                              >
-                                <option
-                                  value=""
-                                  className="bg-[#0f0a1f] text-[#fff3ce]"
-                                >
-                                  Uncategorized
+                            <label className="sr-only" htmlFor={`cat-${transaction.id}`}>
+                              Change category for {transaction.name}
+                            </label>
+                          )}
+                          {!isIncome && (
+                            <select
+                              id={`cat-${transaction.id}`}
+                              value={transaction.category ?? ""}
+                              onChange={(event) =>
+                                void updateCategory(
+                                  transaction.id,
+                                  CATEGORIES.find(
+                                    (category) =>
+                                      category === event.target.value
+                                  ) ?? null
+                                )
+                              }
+                              className="field-control min-w-[132px] px-3 py-2 text-sm"
+                            >
+                              <option value="">Uncategorized</option>
+                              {CATEGORIES.map((category) => (
+                                <option key={category} value={category}>
+                                  {CATEGORY_LABEL[category]}
                                 </option>
-                                {CATEGORIES.map((category) => (
-                                  <option
-                                    key={category}
-                                    value={category}
-                                    className="bg-[#0f0a1f] text-[#fff3ce]"
-                                  >
-                                    {CATEGORY_LABEL[category]}
-                                  </option>
-                                ))}
-                              </select>
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs"
-                              >
-                                ▼
-                              </span>
-                            </div>
+                              ))}
+                            </select>
                           )}
 
                           {isConfirming ? (
-                            <div className="flex items-center gap-1 border border-[#ff5964] bg-[#2b121f] px-2 py-1">
-                              <span className="text-sm text-[#fff3ce]">
-                                DELETE?
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-[#6d7280]">
+                                Delete this?
                               </span>
                               <button
                                 type="button"
-                                onClick={() => handleConfirmDelete(tx.id)}
-                                className="arcade-button border border-[#ff5964] px-2 py-1 text-sm text-[#ff8a91]"
+                                onClick={() => confirmDelete(transaction.id)}
+                                className="black-pill px-4 py-2 text-xs font-semibold"
                               >
-                                YES
+                                Delete
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmingId(null)}
-                                className="arcade-button px-2 py-1 text-sm text-[#c5bddb]"
+                                className="rounded-full px-3 py-2 text-xs font-semibold text-[#0a1f5c] hover:bg-[#0a1f5c]/[0.06]"
                               >
-                                NO
+                                Cancel
                               </button>
                             </div>
                           ) : (
                             <button
                               type="button"
-                              onClick={() => setConfirmingId(tx.id)}
-                              aria-label={`Delete ${tx.name}`}
-                              className="arcade-button border border-[#625773] bg-[#17102b] px-3 py-1.5 text-sm text-[#c5bddb] hover:border-[#ff5964] hover:text-[#ff5964]"
+                              onClick={() => setConfirmingId(transaction.id)}
+                              aria-label={`Delete ${transaction.name}`}
+                              className="black-pill px-4 py-2 text-xs font-semibold"
                             >
-                              DELETE
+                              Delete
                             </button>
                           )}
                         </div>

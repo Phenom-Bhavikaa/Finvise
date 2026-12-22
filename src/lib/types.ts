@@ -43,32 +43,25 @@ export type Transaction = ExpenseTransaction | IncomeTransaction;
 
 export interface CategoryMeta {
   symbol: string;
-  color: string;
 }
 
 export const CATEGORY_META: Record<Category, CategoryMeta> = {
   snacking: {
     symbol: "SN",
-    color: "#ff3cac",
   },
   meals: {
     symbol: "ME",
-    color: "#2de2e6",
   },
   outing: {
     symbol: "GO",
-    color: "#ffd319",
   },
   "personal care": {
     symbol: "PC",
-    color: "#bd8bff",
   },
   other: {
     symbol: "OT",
-    color: "#68f48f",
   },
   fun: {
     symbol: "FX",
-    color: "#ff8b5c",
   },
 };

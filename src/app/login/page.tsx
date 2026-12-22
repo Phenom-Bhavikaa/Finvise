@@ -5,8 +5,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="arcade-panel mx-auto mt-8 max-w-md p-8 text-center text-lg text-[#2de2e6]">
-          LOADING PLAYER ACCESS...
+        <div className="surface-card mx-auto w-full max-w-md rounded-[28px] px-6 py-12 text-center text-[#0a1f5c]">
+          Loading sign in…
         </div>
       }
     >

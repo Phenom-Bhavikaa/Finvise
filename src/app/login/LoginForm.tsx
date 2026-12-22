@@ -43,18 +43,18 @@ export function LoginForm() {
   }
 
   return (
-    <section className="page-transition mx-auto mt-8 w-full max-w-md">
-      <div className="arcade-panel border-[#ff3cac] p-5 sm:p-7">
-        <p className="arcade-kicker text-[#2de2e6]">PLAYER ACCESS</p>
-        <h1 className="arcade-heading mt-3 text-sm leading-relaxed text-[#ffd319] sm:text-base">
-          SIGN IN
+    <section className="page-transition mx-auto w-full max-w-md">
+      <div className="surface-card rounded-[30px] p-6 sm:p-9">
+        <p className="metric-label">Finvise</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-[-0.05em] text-[#0a1f5c]">
+          Welcome back
         </h1>
-        <p className="mt-3 text-lg text-[#c5bddb]">
-          Use your existing Finvise account to continue.
+        <p className="mt-2 text-sm leading-6 text-[#6d7280]">
+          Sign in to view your account.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
-          <label className="flex flex-col gap-1.5 text-lg text-[#c5bddb]">
+        <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-5">
+          <label className="flex flex-col gap-2 text-sm font-semibold text-[#1c1c1c]">
             Email
             <input
               type="email"
@@ -63,11 +63,11 @@ export function LoginForm() {
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="border-2 border-[#625773] bg-[#0f0a1f] px-3 py-2 text-lg text-[#fff3ce] outline-none focus:border-[#2de2e6]"
+              className="field-control px-4 py-3 text-base outline-none"
             />
           </label>
 
-          <label className="flex flex-col gap-1.5 text-lg text-[#c5bddb]">
+          <label className="flex flex-col gap-2 text-sm font-semibold text-[#1c1c1c]">
             Password
             <input
               type="password"
@@ -76,14 +76,14 @@ export function LoginForm() {
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="border-2 border-[#625773] bg-[#0f0a1f] px-3 py-2 text-lg text-[#fff3ce] outline-none focus:border-[#2de2e6]"
+              className="field-control px-4 py-3 text-base outline-none"
             />
           </label>
 
           {errorMessage && (
             <p
               role="alert"
-              className="border border-[#ff5964] bg-[#321323] px-3 py-2 text-lg text-[#ff8b91]"
+              className="rounded-xl border border-[#0047d6]/20 bg-[#0047d6]/[0.04] px-4 py-3 text-sm text-[#0a1f5c]"
             >
               {errorMessage}
             </p>
@@ -92,9 +92,9 @@ export function LoginForm() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="arcade-button mt-1 border-2 border-[#2de2e6] bg-[#12313a] px-4 py-3 font-pixel-heading text-[9px] text-[#2de2e6] disabled:cursor-wait disabled:opacity-60 sm:text-[10px]"
+            className="black-pill mt-1 px-5 py-3 text-sm font-semibold disabled:cursor-wait disabled:opacity-60"
           >
-            {isSubmitting ? "SIGNING IN..." : "START GAME"}
+            {isSubmitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
       </div>

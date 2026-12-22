@@ -1,23 +1,16 @@
 import type { Metadata } from "next";
-import { Press_Start_2P, VT323 } from "next/font/google";
+import { Manrope } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
-const pressStart = Press_Start_2P({
+const manrope = Manrope({
   subsets: ["latin"],
-  variable: "--font-press-start",
-  weight: "400",
-});
-
-const vt323 = VT323({
-  subsets: ["latin"],
-  variable: "--font-vt323",
-  weight: "400",
+  variable: "--font-manrope",
 });
 
 export const metadata: Metadata = {
-  title: "Finvise — Arcade Wallet",
-  description: "A personal finance tracker styled like a 16-bit arcade game.",
+  title: "Finvise — Personal Finance",
+  description: "A clear view of your money and spending.",
 };
 
 export default function RootLayout({
@@ -28,9 +21,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${pressStart.variable} ${vt323.variable} h-full antialiased`}
+      className={`${manrope.variable} h-full antialiased`}
     >
-      <body className="flex min-h-dvh flex-col bg-[#0f0a1f] text-[#fff3ce]">
+      <body className="flex min-h-dvh flex-col bg-[#faf6f5] text-[#1c1c1c]">
         <AppShell>{children}</AppShell>
       </body>
     </html>
