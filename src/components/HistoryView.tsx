@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { useMemo, useState } from "react";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
-import { CategoryCreature, FishTwo } from "@/components/OceanCreatures";
+import { CoinBurst } from "@/components/ArcadeEffects";
 import { useFinvise } from "@/components/FinviseProvider";
 import {
   formatCurrency,
@@ -13,15 +13,16 @@ import {
 } from "@/lib/format";
 import {
   CATEGORIES,
+  CATEGORY_LABEL,
   CATEGORY_META,
   type Category,
   type Transaction,
 } from "@/lib/types";
 
-type FilterOption = "All" | Category;
+type FilterOption = "All" | "Uncategorized" | Category;
 
 function isValidCategory(value: string | null): value is Category {
-  return CATEGORIES.includes(value as Category);
+  return value !== null && CATEGORIES.some((category) => category === value);
 }
 
 interface DayGroup {
@@ -30,20 +31,23 @@ interface DayGroup {
   dayTotal: number;
 }
 
-const POP_DROPLETS = [
-  { dx: "-26px", dy: "-18px" },
-  { dx: "0px", dy: "-28px" },
-  { dx: "26px", dy: "-16px" },
-  { dx: "-22px", dy: "16px" },
-  { dx: "22px", dy: "18px" },
-  { dx: "0px", dy: "24px" },
+const HIT_SQUARES = [
+  { x: "-20px", y: "-16px" },
+  { x: "0px", y: "-24px" },
+  { x: "20px", y: "-14px" },
+  { x: "-18px", y: "17px" },
+  { x: "18px", y: "18px" },
 ];
 
 export function HistoryView() {
   const searchParams = useSearchParams();
   const initialParam = searchParams.get("category");
   const [filter, setFilter] = useState<FilterOption>(
-    isValidCategory(initialParam) ? initialParam : "All"
+    isValidCategory(initialParam)
+      ? initialParam
+      : initialParam === "uncategorized"
+        ? "Uncategorized"
+        : "All"
   );
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [poppingId, setPoppingId] = useState<string | null>(null);
@@ -51,18 +55,24 @@ export function HistoryView() {
   const {
     transactions,
     lastUpdated,
+    isLoading,
+    error,
+    refreshTransactions,
     updateCategory,
     deleteTransaction,
-    resetDemoData,
   } = useFinvise();
 
   const dayGroups = useMemo<DayGroup[]>(() => {
     const filtered =
       filter === "All"
         ? transactions
-        : transactions.filter(
-            (tx) => tx.type !== "income" && tx.category === filter
-          );
+        : filter === "Uncategorized"
+          ? transactions.filter(
+              (tx) => tx.type === "expense" && tx.category === null
+            )
+          : transactions.filter(
+              (tx) => tx.type === "expense" && tx.category === filter
+            );
 
     const map = new Map<string, Transaction[]>();
     for (const tx of filtered) {
@@ -84,12 +94,12 @@ export function HistoryView() {
   }, [transactions, filter]);
 
   const visibleCount = useMemo(
-    () => dayGroups.reduce((sum, g) => sum + g.items.length, 0),
+    () => dayGroups.reduce((sum, group) => sum + group.items.length, 0),
     [dayGroups]
   );
 
   const visibleTotal = useMemo(
-    () => dayGroups.reduce((sum, g) => sum + g.dayTotal, 0),
+    () => dayGroups.reduce((sum, group) => sum + group.dayTotal, 0),
     [dayGroups]
   );
 
@@ -109,55 +119,61 @@ export function HistoryView() {
   };
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
-      {/* Header */}
+    <div className="page-transition flex flex-col gap-5 sm:gap-6">
       <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Link
             href="/"
-            className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-aqua transition hover:text-foam"
+            className="arcade-button mb-2 inline-flex items-center gap-2 text-xs text-[#2de2e6]"
           >
-            ← Back to porthole
+            <span aria-hidden="true">←</span> BACK TO BASE
           </Link>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-foam sm:text-3xl">
-            Ocean log
+          <p className="arcade-kicker">PLAYER RECORDS</p>
+          <h1 className="arcade-heading mt-2 text-base text-[#ffd319] sm:text-lg">
+            QUEST LOG
           </h1>
-          <p className="mt-0.5 text-sm text-foam/70">
-            {visibleCount} {visibleCount === 1 ? "entry" : "entries"} · Total
-            spent{" "}
+          <p className="mt-2 text-lg text-[#c5bddb]">
+            {visibleCount} {visibleCount === 1 ? "entry" : "entries"} · DAMAGE{" "}
             <AnimatedNumber
               value={visibleTotal}
               formatter={formatCurrency}
-              className="font-display font-semibold text-coral tabular-nums"
+              className="text-[#ff5964] tabular-nums"
             />
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 rounded-full border border-foam/16 bg-deep-navy/50 px-3 py-1 text-xs text-foam/80">
-            <span className="h-1.5 w-1.5 rounded-full bg-aqua" />
-            Updated {formatLastUpdated(lastUpdated)}
-          </span>
           <button
             type="button"
-            onClick={() => {
-              setConfirmingId(null);
-              resetDemoData();
-            }}
-            className="cursor-pointer rounded-full border border-foam/18 bg-ocean/45 px-3 py-1 text-xs font-semibold text-foam/85 transition hover:bg-ocean/80 hover:text-foam"
+            onClick={() => void refreshTransactions()}
+            disabled={isLoading}
+            className="arcade-button border border-[#2de2e6] bg-[#12313a] px-3 py-1.5 text-sm text-[#2de2e6] disabled:cursor-wait disabled:opacity-60"
           >
-            Reset demo data
+            {isLoading ? "SYNCING..." : "REFRESH"}
           </button>
+          <span className="border border-[#625773] bg-[#17102b] px-3 py-1.5 text-sm text-[#c5bddb]">
+            {lastUpdated
+              ? `SYNCED ${formatLastUpdated(lastUpdated)}`
+              : "NOT SYNCED"}
+          </span>
         </div>
       </div>
 
-      {/* Category filter pills */}
+      {error && (
+        <p
+          role="alert"
+          className="border border-[#ff5964] bg-[#321323] px-3 py-2 text-lg text-[#ff8b91]"
+        >
+          {error}
+        </p>
+      )}
+
       <div
         role="tablist"
         aria-label="Filter by category"
-        className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {(["All", ...CATEGORIES] as FilterOption[]).map((option) => {
+        {(["All", ...CATEGORIES, "Uncategorized"] as FilterOption[]).map((option) => {
           const active = filter === option;
           return (
             <button
@@ -166,289 +182,257 @@ export function HistoryView() {
               role="tab"
               aria-selected={active}
               onClick={() => setFilter(option)}
-              className={`font-display shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition sm:text-sm ${
+              className={`arcade-button shrink-0 border px-3 py-2 text-sm sm:px-4 ${
                 active
-                  ? "border-aqua/55 bg-aqua/22 text-foam shadow-sm"
-                  : "border-foam/16 bg-deep-navy/45 text-foam/70 hover:bg-ocean/50 hover:text-foam"
+                  ? "border-[#2de2e6] bg-[#12313a] text-[#2de2e6]"
+                  : "border-[#625773] bg-[#17102b] text-[#c5bddb]"
               }`}
             >
-              {option}
+              {option === "All" || option === "Uncategorized"
+                ? option
+                : CATEGORY_LABEL[option]}
             </button>
           );
         })}
       </div>
 
-      {/* Grouped by day — going deeper (darker) as dates get older */}
-      {dayGroups.length === 0 ? (
-        <section className="glass-card flex flex-col items-center justify-center gap-3 rounded-3xl px-6 py-16 text-center">
-          <FishTwo className="animate-gentle-bob h-8 w-16 opacity-85" />
-          <p className="font-display text-lg font-semibold text-foam">
-            Quiet waters here
-          </p>
-          <p className="max-w-xs text-sm text-foam/70">
+      {isLoading && dayGroups.length === 0 ? (
+        <div
+          role="status"
+          className="arcade-panel p-8 text-center text-lg text-[#2de2e6]"
+        >
+          SYNCING TRANSACTIONS...
+        </div>
+      ) : dayGroups.length === 0 ? (
+        <section className="arcade-panel flex flex-col items-center gap-3 px-6 py-14 text-center">
+          <span className="font-pixel-heading text-3xl text-[#ff3cac]">×</span>
+          <h2 className="arcade-heading text-xs text-[#ffd319]">
+            NO QUESTS HERE
+          </h2>
+          <p className="max-w-xs text-lg text-[#c5bddb]">
             {filter === "All"
-              ? "Every bubble has been popped. Restore the sample entries whenever you like."
-              : `No entries floating in ${filter} right now.`}
+              ? "No transactions were found in your account."
+              : `No entries in ${
+                  filter === "Uncategorized"
+                    ? filter
+                    : CATEGORY_LABEL[filter]
+                } yet.`}
           </p>
-          <div className="mt-1 flex gap-2">
+          <div className="mt-1 flex flex-wrap justify-center gap-2">
             {filter !== "All" && (
               <button
                 type="button"
                 onClick={() => setFilter("All")}
-                className="font-display cursor-pointer rounded-xl border border-foam/22 bg-ocean/50 px-4 py-2 text-xs font-medium text-foam transition hover:bg-ocean/80"
+                className="arcade-button border border-[#2de2e6] bg-[#12313a] px-4 py-2 text-sm text-[#2de2e6]"
               >
-                Show all
-              </button>
-            )}
-            {transactions.length === 0 && (
-              <button
-                type="button"
-                onClick={resetDemoData}
-                className="font-display cursor-pointer rounded-xl border border-aqua/40 bg-aqua/20 px-4 py-2 text-xs font-medium text-foam transition hover:bg-aqua/30"
-              >
-                Restore demo data
+                SHOW ALL
               </button>
             )}
           </div>
         </section>
       ) : (
         <div className="flex flex-col gap-4">
-          {dayGroups.map((group, groupIndex) => {
-            // Shift progressively from bright ocean (#0E3A66) toward deep navy (#06142E)
-            const t =
-              dayGroups.length <= 1
-                ? 0
-                : Math.min(1, groupIndex / (dayGroups.length - 1));
-            const r = Math.round(14 - t * 8);
-            const g = Math.round(58 - t * 38);
-            const b = Math.round(102 - t * 56);
-            const borderAlpha = (0.24 - t * 0.12).toFixed(2);
-            return (
-              <section
-                key={group.date}
-                aria-label={`Transactions on ${formatFullDate(group.date)}`}
-                className="overflow-hidden rounded-3xl backdrop-blur-md transition"
-                style={{
-                  background: `linear-gradient(155deg, rgba(${r + 8}, ${g + 16}, ${b + 20}, 0.78) 0%, rgba(${r}, ${g}, ${b}, 0.90) 100%)`,
-                  border: `1px solid rgba(230, 247, 255, ${borderAlpha})`,
-                  boxShadow: "0 18px 36px -22px rgba(3, 10, 24, 0.9)",
-                }}
-              >
-                {/* Day group header */}
-                <div className="flex items-center justify-between gap-3 border-b border-foam/12 px-3.5 py-2.5 sm:px-6 sm:py-3">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{
-                        backgroundColor: t < 0.5 ? "#4FD1C5" : "#E6F7FF",
-                        opacity: 1 - t * 0.55,
-                      }}
-                    />
-                    <h2 className="font-display text-base font-semibold text-foam sm:text-lg">
-                      {formatFullDate(group.date)}
-                    </h2>
-                  </div>
+          {dayGroups.map((group) => (
+            <section
+              key={group.date}
+              aria-label={`Transactions on ${formatFullDate(group.date)}`}
+              className="arcade-panel overflow-hidden"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-[#625773] bg-[#17102b] px-4 py-3 sm:px-5">
+                <h2 className="text-lg text-[#ffd319]">
+                  {formatFullDate(group.date)}
+                </h2>
+                <span className="shrink-0 text-base text-[#ff5964] tabular-nums">
+                  DAMAGE {formatCurrency(group.dayTotal)}
+                </span>
+              </div>
 
-                  <span className="font-display text-sm font-semibold text-coral tabular-nums sm:text-base">
-                    {formatCurrency(group.dayTotal)}
-                  </span>
-                </div>
+              <ul className="divide-y divide-[#4a3c5a]">
+                {group.items.map((tx) => {
+                  const isIncome = tx.type === "income";
+                  const isConfirming = confirmingId === tx.id;
+                  const isPopping = poppingId === tx.id;
+                  const meta =
+                    isIncome || tx.category === null
+                      ? null
+                      : CATEGORY_META[tx.category];
 
-                {/* Entries inside this day */}
-                <ul className="divide-y divide-foam/10">
-                  {group.items.map((tx) => {
-                    const isConfirming = confirmingId === tx.id;
-                    const isPopping = poppingId === tx.id;
-
-                    return (
-                      <li
-                        key={tx.id}
-                        className={`relative p-2.5 transition sm:px-5 sm:py-3 ${
-                          isPopping ? "animate-row-pop-out" : ""
-                        }`}
-                      >
-                        {/* Bubble pop burst overlay when confirmed */}
-                        {isPopping && (
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
-                          >
-                            <span className="animate-pop-ring h-12 w-12 rounded-full border-2 border-foam/85 bg-aqua/20" />
-                            {POP_DROPLETS.map((d, idx) => (
-                              <span
-                                key={idx}
-                                className="animate-pop-drop absolute h-2 w-2 rounded-full bg-foam"
-                                style={
-                                  {
-                                    "--dx": d.dx,
-                                    "--dy": d.dy,
-                                  } as React.CSSProperties
-                                }
-                              />
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                          {/* Creature badge + name */}
-                          <div className="flex min-w-0 flex-1 items-center gap-2">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-foam/16 bg-deep-navy/45 p-1.5">
-                              {tx.type === "income" ? (
-                                <span
-                                  aria-label="Money received"
-                                  className="font-display text-xl font-semibold leading-none text-aqua"
-                                >
-                                  +
-                                </span>
-                              ) : (
-                                <CategoryCreature
-                                  category={tx.category}
-                                  className="h-full w-full"
-                                />
-                              )}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-[13px] font-semibold text-foam sm:text-[15px]">
-                                {tx.name}
-                              </p>
-                              <p className="text-[11px] text-foam/55">
-                                {tx.time ?? "—"}
-                              </p>
-                            </div>
-                            {/* Amount on mobile */}
+                  return (
+                    <li
+                      key={tx.id}
+                      className={`relative px-3 py-3 transition sm:px-5 ${
+                        isPopping ? "animate-row-clear" : ""
+                      }`}
+                    >
+                      {isPopping && (
+                        <div
+                          aria-hidden="true"
+                          className="pixel-hit-burst pointer-events-none absolute inset-0 z-20"
+                        >
+                          {HIT_SQUARES.map((square, index) => (
                             <span
-                              className={`font-display shrink-0 text-sm font-semibold tabular-nums md:hidden ${
-                                tx.type === "income"
-                                  ? "text-aqua"
-                                  : "text-coral"
-                              }`}
-                            >
-                              {tx.type === "income" ? "+" : ""}
-                              {formatCurrency(tx.amount)}
-                            </span>
-                          </div>
+                              key={index}
+                              className="pixel-hit-square"
+                              style={
+                                {
+                                  "--hit-x": square.x,
+                                  "--hit-y": square.y,
+                                } as React.CSSProperties
+                              }
+                            />
+                          ))}
+                        </div>
+                      )}
 
-                          {/* Desktop amount + category select + confirm/delete */}
-                          <div className="ml-11 flex flex-wrap items-center justify-between gap-2 sm:ml-0 sm:justify-end sm:gap-2.5">
-                            <span
-                              className={`font-display hidden text-base font-semibold tabular-nums md:block md:min-w-[84px] md:text-right ${
-                                tx.type === "income"
-                                  ? "text-aqua"
-                                  : "text-coral"
-                              }`}
-                            >
-                              {tx.type === "income" ? "+" : ""}
-                              {formatCurrency(tx.amount)}
-                            </span>
-
-                            {/* Change category */}
-                            {tx.type !== "income" && (
-                              <div className="relative min-w-[132px] flex-1 sm:flex-none">
-                                <label
-                                  className="sr-only"
-                                  htmlFor={`cat-${tx.id}`}
-                                >
-                                  Change category for {tx.name}
-                                </label>
-                                <select
-                                  id={`cat-${tx.id}`}
-                                  value={tx.category}
-                                  onChange={(e) =>
-                                    updateCategory(
-                                      tx.id,
-                                      e.target.value as Category
-                                    )
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <span
+                            className={`relative grid h-10 w-10 shrink-0 place-items-center border-2 font-pixel-heading text-[9px] ${
+                              isIncome
+                                ? "border-[#68f48f] bg-[#123321] text-[#68f48f]"
+                                : "border-[#a99fbe] bg-[#17102b] text-[#a99fbe]"
+                            }`}
+                            style={
+                              meta
+                                ? {
+                                    borderColor: meta.color,
+                                    color: meta.color,
                                   }
-                                  style={{
-                                    backgroundColor:
-                                      CATEGORY_META[tx.category].pillBg,
-                                    borderColor:
-                                      CATEGORY_META[tx.category].pillBorder,
-                                    color: CATEGORY_META[tx.category].pillText,
-                                  }}
-                                  className="w-full cursor-pointer appearance-none rounded-lg border py-1.5 pr-8 pl-2.5 text-[11px] font-semibold outline-none transition focus:ring-2 focus:ring-aqua/40"
-                                >
-                                  {CATEGORIES.map((cat) => (
-                                    <option
-                                      key={cat}
-                                      value={cat}
-                                      className="bg-[#06142E] text-[#E6F7FF]"
-                                    >
-                                      {cat}
-                                    </option>
-                                  ))}
-                                </select>
-                                <svg
-                                  viewBox="0 0 16 16"
-                                  fill="none"
-                                  aria-hidden="true"
-                                  className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-foam/80"
-                                >
-                                  <path
-                                    d="M4 6L8 10L12 6"
-                                    stroke="currentColor"
-                                    strokeWidth="1.8"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  />
-                                </svg>
-                              </div>
-                            )}
-
-                            {/* Delete button with inline confirmation before bubble pop */}
-                            {isConfirming ? (
-                              <div className="flex items-center gap-1.5 rounded-xl border border-coral/35 bg-deep-navy/80 px-2 py-1">
-                                <span className="text-[11px] font-semibold text-foam/85">
-                                  Delete?
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleConfirmDelete(tx.id)}
-                                  className="cursor-pointer rounded-lg bg-coral/22 px-2.5 py-1 text-xs font-semibold text-coral transition hover:bg-coral/35"
-                                >
-                                  Pop
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmingId(null)}
-                                  className="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-foam/70 transition hover:text-foam"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
+                                : undefined
+                            }
+                          >
+                            {isIncome ? (
+                              <>
+                                <span aria-label="Money received">¢</span>
+                                <CoinBurst />
+                              </>
                             ) : (
+                              meta?.symbol ?? "??"
+                            )}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-lg font-bold text-[#fff3ce]">
+                              {tx.name}
+                            </p>
+                            <p className="text-base text-[#a99fbe]">
+                              {isIncome
+                                ? "COINS RECEIVED"
+                                : tx.category
+                                  ? CATEGORY_LABEL[tx.category]
+                                  : "Uncategorized"}{" "}
+                              ·{" "}
+                              {tx.time ?? "—"}
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 text-lg tabular-nums sm:hidden ${
+                              isIncome ? "text-[#68f48f]" : "text-[#ff5964]"
+                            }`}
+                          >
+                            {isIncome ? "+" : "-"}
+                            {formatCurrency(tx.amount)}
+                          </span>
+                        </div>
+
+                        <div className="ml-[52px] flex flex-wrap items-center justify-between gap-2 sm:ml-0 sm:justify-end">
+                          <span
+                            className={`hidden text-lg tabular-nums sm:block ${
+                              isIncome ? "text-[#68f48f]" : "text-[#ff5964]"
+                            }`}
+                          >
+                            {isIncome ? "+" : "-"}
+                            {formatCurrency(tx.amount)}
+                          </span>
+
+                          {!isIncome && (
+                            <div className="relative min-w-[132px] flex-1 sm:flex-none">
+                              <label
+                                className="sr-only"
+                                htmlFor={`cat-${tx.id}`}
+                              >
+                                Change category for {tx.name}
+                              </label>
+                              <select
+                                id={`cat-${tx.id}`}
+                                value={tx.category ?? ""}
+                                onChange={(event) =>
+                                  void updateCategory(
+                                    tx.id,
+                                    CATEGORIES.find(
+                                      (category) =>
+                                        category === event.target.value
+                                    ) ?? null
+                                  )
+                                }
+                                style={{
+                                  borderColor: meta?.color ?? "#a99fbe",
+                                  color: meta?.color ?? "#a99fbe",
+                                }}
+                                className="w-full cursor-pointer appearance-none border-2 bg-[#17102b] py-1.5 pr-8 pl-2.5 text-base outline-none focus:ring-2 focus:ring-[#2de2e6]/50"
+                              >
+                                <option
+                                  value=""
+                                  className="bg-[#0f0a1f] text-[#fff3ce]"
+                                >
+                                  Uncategorized
+                                </option>
+                                {CATEGORIES.map((category) => (
+                                  <option
+                                    key={category}
+                                    value={category}
+                                    className="bg-[#0f0a1f] text-[#fff3ce]"
+                                  >
+                                    {CATEGORY_LABEL[category]}
+                                  </option>
+                                ))}
+                              </select>
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs"
+                              >
+                                ▼
+                              </span>
+                            </div>
+                          )}
+
+                          {isConfirming ? (
+                            <div className="flex items-center gap-1 border border-[#ff5964] bg-[#2b121f] px-2 py-1">
+                              <span className="text-sm text-[#fff3ce]">
+                                DELETE?
+                              </span>
                               <button
                                 type="button"
-                                onClick={() => setConfirmingId(tx.id)}
-                                aria-label={`Delete ${tx.name}`}
-                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-foam/18 bg-deep-navy/50 px-2.5 py-1.5 text-[11px] font-semibold text-foam/75 transition hover:border-coral/45 hover:bg-coral/15 hover:text-coral"
+                                onClick={() => handleConfirmDelete(tx.id)}
+                                className="arcade-button border border-[#ff5964] px-2 py-1 text-sm text-[#ff8a91]"
                               >
-                                <svg
-                                  viewBox="0 0 20 20"
-                                  fill="none"
-                                  className="h-3.5 w-3.5"
-                                  aria-hidden="true"
-                                >
-                                  <path
-                                    d="M4.5 6H15.5M8 6V4.5C8 4 8.4 3.5 9 3.5H11C11.6 3.5 12 4 12 4.5V6M6.5 6L7.2 15.2C7.3 15.9 7.9 16.5 8.7 16.5H11.3C12.1 16.5 12.7 15.9 12.8 15.2L13.5 6"
-                                    stroke="currentColor"
-                                    strokeWidth="1.6"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  />
-                                </svg>
-                                <span>Delete</span>
+                                YES
                               </button>
-                            )}
-                          </div>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmingId(null)}
+                                className="arcade-button px-2 py-1 text-sm text-[#c5bddb]"
+                              >
+                                NO
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmingId(tx.id)}
+                              aria-label={`Delete ${tx.name}`}
+                              className="arcade-button border border-[#625773] bg-[#17102b] px-3 py-1.5 text-sm text-[#c5bddb] hover:border-[#ff5964] hover:text-[#ff5964]"
+                            >
+                              DELETE
+                            </button>
+                          )}
                         </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </div>
       )}
     </div>

@@ -1,26 +1,23 @@
 import type { Metadata } from "next";
-import { Fredoka, Nunito } from "next/font/google";
-import { FinviseProvider } from "@/components/FinviseProvider";
-import { Header } from "@/components/Header";
-import { OceanBackdrop } from "@/components/OceanBackdrop";
+import { Press_Start_2P, VT323 } from "next/font/google";
+import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
-const fredoka = Fredoka({
+const pressStart = Press_Start_2P({
   subsets: ["latin"],
-  variable: "--font-fredoka",
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-press-start",
+  weight: "400",
 });
 
-const nunito = Nunito({
+const vt323 = VT323({
   subsets: ["latin"],
-  variable: "--font-nunito",
-  weight: ["400", "500", "600", "700"],
+  variable: "--font-vt323",
+  weight: "400",
 });
 
 export const metadata: Metadata = {
-  title: "Finvise — Ocean Money Tracker",
-  description:
-    "A calm personal money tracker that feels like looking into a quiet ocean.",
+  title: "Finvise — Arcade Wallet",
+  description: "A personal finance tracker styled like a 16-bit arcade game.",
 };
 
 export default function RootLayout({
@@ -31,16 +28,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fredoka.variable} ${nunito.variable} h-full antialiased`}
+      className={`${pressStart.variable} ${vt323.variable} h-full antialiased`}
     >
-      <body className="flex min-h-dvh flex-col font-sans text-foam">
-        <FinviseProvider>
-          <OceanBackdrop />
-          <Header />
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-16 sm:px-6 sm:pt-5">
-            {children}
-          </main>
-        </FinviseProvider>
+      <body className="flex min-h-dvh flex-col bg-[#0f0a1f] text-[#fff3ce]">
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

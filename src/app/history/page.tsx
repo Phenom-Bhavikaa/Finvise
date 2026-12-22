@@ -5,8 +5,8 @@ export default function HistoryPage() {
   return (
     <Suspense
       fallback={
-        <div className="glass-card rounded-3xl p-8 text-center text-sm text-sky-200/70">
-          Loading history…
+        <div className="arcade-panel p-8 text-center text-lg text-[#2de2e6]">
+          LOADING QUEST LOG...
         </div>
       }
     >
